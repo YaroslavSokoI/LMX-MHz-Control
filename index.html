@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-g">
+    <title>Керування LMX2592</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: grid; place-items: center; min-height: 90vh; background: #f4f7f6; }
+        .container { background: white; width: 600px; padding: 1rem 2rem 2rem 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        h2 { text-align: center; }
+        .band-group { margin-bottom: 1.5rem; }
+        .band-group h3 { border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .channel-btn { font-size: 1rem; padding: 10px 15px; margin: 4px; cursor: pointer; border: 1px solid #ccc; background: #fff; border-radius: 4px; min-width: 100px; }
+        .channel-btn:hover { background: #f0f0f0; }
+        .channel-btn.active { background: #007aff; color: white; border-color: #007aff; font-weight: bold; }
+        #status { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #eee; font-weight: bold; text-align: center; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Симулятор Керування LMX2592</h2>
+
+        <div class="band-group">
+            <h3>RaceBand (R)</h3>
+            <button class="channel-btn" data-freq="5658">R1 (5658)</button>
+            <button class="channel-btn" data-freq="5695">R2 (5695)</button>
+            <button class="channel-btn" data-freq="5732">R3 (5732)</button>
+            <button class="channel-btn" data-freq="5769">R4 (5769)</button>
+            <button class="channel-btn" data-freq="5806">R5 (5806)</button>
+            <button class="channel-btn" data-freq="5843">R6 (5843)</button>
+            <button class="channel-btn" data-freq="5880">R7 (5880)</button>
+            <button class="channel-btn" data-freq="5917">R8 (5917)</button>
+        </div>
+
+        <div class="band-group">
+            <h3>FatShark (F)</h3>
+            <button class="channel-btn" data-freq="5740">F1 (5740)</button>
+            <button class="channel-btn" data-freq="5760">F2 (5760)</button>
+            <button class="channel-btn" data-freq="5880">F8 (5880)</button>
+        </div>
+
+        <div id="status">...оберіть канал...</div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000";
+        const statusDiv = document.getElementById("status");
+
+        const allButtons = document.querySelectorAll(".channel-btn");
+
+        async function handleChannelClick(event) {
+
+            const frequency = event.target.dataset.freq;
+
+            allButtons.forEach(btn => btn.classList.remove("active"));
+            event.target.classList.add("active");
+
+            statusDiv.innerText = "Відправка команди...";
+            statusDiv.style.color = "black";
+
+            try {
+                const response = await fetch(API_URL + "/set_frequency", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ frequency: frequency }) // Надсилаємо частоту
+                });
+
+                const result = await response.json();
+
+                if(response.ok) {
+                    statusDiv.innerText = result.message;
+                    statusDiv.style.color = "green";
+                } else {
+                    statusDiv.innerText = `Помилка: ${result.message}`;
+                    statusDiv.style.color = "red";
+                }
+
+            } catch (error) {
+                statusDiv.innerText = "Критична помилка: Сервер не відповідає!";
+                statusDiv.style.color = "red";
+            }
+        }
+
+        allButtons.forEach(button => {
+            button.onclick = handleChannelClick;
+        });
+    </script>
+</body>
+</html>
